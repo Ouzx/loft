@@ -1,0 +1,23 @@
+package main
+
+import (
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/Ouzx/loft/web"
+)
+
+// routes is every way into the loft.
+func routes() http.Handler {
+	r := chi.NewRouter()
+	r.Use(web.Log, middleware.Recoverer)
+	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
+		web.Refuse(w, http.StatusNotFound, "There is nothing here but feathers.")
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
+		web.Refuse(w, http.StatusMethodNotAllowed, "That isn't something you can do here.")
+	})
+	return r
+}
