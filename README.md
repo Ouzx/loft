@@ -17,7 +17,8 @@ go run .
 | Setting | What | Default |
 | --- | --- | --- |
 | `LOFT_ADDR` | where it listens | `:8149` |
+| `LOFT_DB` | its SQLite file | `loft.db` |
 
 ## Work on it
 
-`make lint test build` is what CI runs.
+`make lint test build` is what CI runs. After you change a query or a migration, `make generate` writes sqlc's code again.

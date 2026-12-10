@@ -1,0 +1,4 @@
+# Written by sqlc
+db/db.go linguist-generated=true
+db/models.go linguist-generated=true
+db/queries.sql.go linguist-generated=true

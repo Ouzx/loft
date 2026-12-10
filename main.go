@@ -11,6 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/Ouzx/loft/db"
 )
 
 func main() {
@@ -25,9 +27,15 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	store, err := db.Open(cmp.Or(os.Getenv("LOFT_DB"), "loft.db"))
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+
 	server := &http.Server{
 		Addr:              cmp.Or(os.Getenv("LOFT_ADDR"), ":8149"),
-		Handler:           routes(),
+		Handler:           routes(store),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	// On a stop signal, let the requests under way finish.
