@@ -9,6 +9,48 @@ import (
 	"context"
 )
 
+const getFlight = `-- name: GetFlight :one
+SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", pigeons.name, pigeons.kmh, pigeons.trait,
+  start.lat AS from_lat, start.lon AS from_lon, finish.lat AS to_lat, finish.lon AS to_lon
+FROM letters
+JOIN pigeons ON pigeons.name = letters.pigeon
+JOIN cities AS start ON start.name = letters.from_city
+JOIN cities AS finish ON finish.name = letters.to_city
+WHERE letters.id = ?
+`
+
+type GetFlightRow struct {
+	Letter  Letter  `json:"letter"`
+	Pigeon  Pigeon  `json:"pigeon"`
+	FromLat float64 `json:"fromLat"`
+	FromLon float64 `json:"fromLon"`
+	ToLat   float64 `json:"toLat"`
+	ToLon   float64 `json:"toLon"`
+}
+
+func (q *Queries) GetFlight(ctx context.Context, id string) (GetFlightRow, error) {
+	row := q.db.QueryRowContext(ctx, getFlight, id)
+	var i GetFlightRow
+	err := row.Scan(
+		&i.Letter.ID,
+		&i.Letter.FromName,
+		&i.Letter.FromCity,
+		&i.Letter.ToName,
+		&i.Letter.ToCity,
+		&i.Letter.Words,
+		&i.Letter.Pigeon,
+		&i.Letter.Left,
+		&i.Pigeon.Name,
+		&i.Pigeon.Kmh,
+		&i.Pigeon.Trait,
+		&i.FromLat,
+		&i.FromLon,
+		&i.ToLat,
+		&i.ToLon,
+	)
+	return i, err
+}
+
 const listCities = `-- name: ListCities :many
 SELECT name, lat, lon FROM cities ORDER BY name
 `

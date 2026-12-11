@@ -3,16 +3,18 @@ package main
 import (
 	"database/sql"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/Ouzx/loft/db"
+	"github.com/Ouzx/loft/flights"
 	"github.com/Ouzx/loft/web"
 )
 
 // routes is every way into the loft.
-func routes(store *sql.DB) http.Handler {
+func routes(store *sql.DB, now func() time.Time) http.Handler {
 	r := chi.NewRouter()
 	r.Use(web.Log, middleware.Recoverer)
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
@@ -24,5 +26,6 @@ func routes(store *sql.DB) http.Handler {
 
 	r.Get("/cities", web.List(db.New(store).ListCities))
 	r.Get("/pigeons", web.List(db.New(store).ListPigeons))
+	r.Get("/flights/{id}", flights.Show(store, now))
 	return r
 }

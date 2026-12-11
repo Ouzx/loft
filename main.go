@@ -35,7 +35,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              cmp.Or(os.Getenv("LOFT_ADDR"), ":8149"),
-		Handler:           routes(store),
+		Handler:           routes(store, time.Now),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	// On a stop signal, let the requests under way finish.
