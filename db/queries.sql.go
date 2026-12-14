@@ -7,7 +7,38 @@ package db
 
 import (
 	"context"
+	"time"
 )
+
+const addLetter = `-- name: AddLetter :exec
+INSERT INTO letters (id, from_name, from_city, to_name, to_city, words, pigeon, "left")
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type AddLetterParams struct {
+	ID       string    `json:"id"`
+	FromName string    `json:"fromName"`
+	FromCity string    `json:"fromCity"`
+	ToName   string    `json:"toName"`
+	ToCity   string    `json:"toCity"`
+	Words    string    `json:"words"`
+	Pigeon   string    `json:"pigeon"`
+	Left     time.Time `json:"left"`
+}
+
+func (q *Queries) AddLetter(ctx context.Context, arg AddLetterParams) error {
+	_, err := q.db.ExecContext(ctx, addLetter,
+		arg.ID,
+		arg.FromName,
+		arg.FromCity,
+		arg.ToName,
+		arg.ToCity,
+		arg.Words,
+		arg.Pigeon,
+		arg.Left,
+	)
+	return err
+}
 
 const getFlight = `-- name: GetFlight :one
 SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", pigeons.name, pigeons.kmh, pigeons.trait,
@@ -31,6 +62,50 @@ type GetFlightRow struct {
 func (q *Queries) GetFlight(ctx context.Context, id string) (GetFlightRow, error) {
 	row := q.db.QueryRowContext(ctx, getFlight, id)
 	var i GetFlightRow
+	err := row.Scan(
+		&i.Letter.ID,
+		&i.Letter.FromName,
+		&i.Letter.FromCity,
+		&i.Letter.ToName,
+		&i.Letter.ToCity,
+		&i.Letter.Words,
+		&i.Letter.Pigeon,
+		&i.Letter.Left,
+		&i.Pigeon.Name,
+		&i.Pigeon.Kmh,
+		&i.Pigeon.Trait,
+		&i.FromLat,
+		&i.FromLon,
+		&i.ToLat,
+		&i.ToLon,
+	)
+	return i, err
+}
+
+const getLastFlight = `-- name: GetLastFlight :one
+SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", pigeons.name, pigeons.kmh, pigeons.trait,
+  start.lat AS from_lat, start.lon AS from_lon, finish.lat AS to_lat, finish.lon AS to_lon
+FROM letters
+JOIN pigeons ON pigeons.name = letters.pigeon
+JOIN cities AS start ON start.name = letters.from_city
+JOIN cities AS finish ON finish.name = letters.to_city
+WHERE letters.pigeon = ?
+ORDER BY letters."left" DESC
+LIMIT 1
+`
+
+type GetLastFlightRow struct {
+	Letter  Letter  `json:"letter"`
+	Pigeon  Pigeon  `json:"pigeon"`
+	FromLat float64 `json:"fromLat"`
+	FromLon float64 `json:"fromLon"`
+	ToLat   float64 `json:"toLat"`
+	ToLon   float64 `json:"toLon"`
+}
+
+func (q *Queries) GetLastFlight(ctx context.Context, pigeon string) (GetLastFlightRow, error) {
+	row := q.db.QueryRowContext(ctx, getLastFlight, pigeon)
+	var i GetLastFlightRow
 	err := row.Scan(
 		&i.Letter.ID,
 		&i.Letter.FromName,
@@ -95,6 +170,37 @@ func (q *Queries) ListPigeons(ctx context.Context) ([]Pigeon, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPigeonsByRest = `-- name: ListPigeonsByRest :many
+SELECT pigeons.name FROM pigeons
+LEFT JOIN letters ON letters.pigeon = pigeons.name
+GROUP BY pigeons.name
+ORDER BY max(letters."left") NULLS FIRST, pigeons.name
+`
+
+// The one whose last letter left longest ago comes first, and before it the ones that never flew.
+func (q *Queries) ListPigeonsByRest(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listPigeonsByRest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

@@ -12,3 +12,25 @@ JOIN pigeons ON pigeons.name = letters.pigeon
 JOIN cities AS start ON start.name = letters.from_city
 JOIN cities AS finish ON finish.name = letters.to_city
 WHERE letters.id = ?;
+
+-- name: ListPigeonsByRest :many
+-- The one whose last letter left longest ago comes first, and before it the ones that never flew.
+SELECT pigeons.name FROM pigeons
+LEFT JOIN letters ON letters.pigeon = pigeons.name
+GROUP BY pigeons.name
+ORDER BY max(letters."left") NULLS FIRST, pigeons.name;
+
+-- name: AddLetter :exec
+INSERT INTO letters (id, from_name, from_city, to_name, to_city, words, pigeon, "left")
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: GetLastFlight :one
+SELECT sqlc.embed(letters), sqlc.embed(pigeons),
+  start.lat AS from_lat, start.lon AS from_lon, finish.lat AS to_lat, finish.lon AS to_lon
+FROM letters
+JOIN pigeons ON pigeons.name = letters.pigeon
+JOIN cities AS start ON start.name = letters.from_city
+JOIN cities AS finish ON finish.name = letters.to_city
+WHERE letters.pigeon = ?
+ORDER BY letters."left" DESC
+LIMIT 1;
