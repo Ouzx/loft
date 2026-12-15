@@ -22,3 +22,5 @@ go run .
 ## Work on it
 
 `make lint test build` is what CI runs. After you change a query or a migration, `make generate` writes sqlc's code again.
+
+The flows are drawn in [docs/index.md](docs/index.md).
