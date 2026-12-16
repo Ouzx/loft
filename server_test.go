@@ -116,7 +116,34 @@ func TestNothingHere(t *testing.T) {
 	l := open(t)
 	var answer struct{ Error string }
 	l.ask("GET", "/flights/nope", "", http.StatusNotFound, &answer)
+	l.ask("GET", "/letters/nope", "", http.StatusNotFound, &answer)
 	l.ask("GET", "/eggs", "", http.StatusNotFound, &answer)
 	l.ask("DELETE", "/letters", "", http.StatusMethodNotAllowed, &answer)
 	require.NotEmpty(t, answer.Error)
+}
+
+func TestALetterStaysShutUntilItLands(t *testing.T) {
+	l := open(t)
+	sent := l.send("Paris", "London")
+
+	tests := []struct {
+		name   string
+		now    time.Time
+		status int
+		words  string
+	}{
+		{"just left", sent.Left, http.StatusTooEarly, ""},
+		{"a second early", sent.Lands.Add(-time.Second), http.StatusTooEarly, ""},
+		{"landed", sent.Lands, http.StatusOK, "The bread is ready."},
+		{"a year later", sent.Lands.AddDate(1, 0, 0), http.StatusOK, "The bread is ready."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			l.now = tt.now
+			var answer struct{ Words, Error string }
+			l.ask("GET", "/letters/"+sent.ID, "", tt.status, &answer)
+			require.Equal(t, tt.words, answer.Words)
+			require.Equal(t, tt.words == "", answer.Error != "")
+		})
+	}
 }
