@@ -126,6 +126,17 @@ func (q *Queries) GetLastFlight(ctx context.Context, pigeon string) (GetLastFlig
 	return i, err
 }
 
+const lastLeft = `-- name: LastLeft :one
+SELECT "left" FROM letters ORDER BY "left" DESC LIMIT 1
+`
+
+func (q *Queries) LastLeft(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRowContext(ctx, lastLeft)
+	var left time.Time
+	err := row.Scan(&left)
+	return left, err
+}
+
 const listCities = `-- name: ListCities :many
 SELECT name, lat, lon FROM cities ORDER BY name
 `

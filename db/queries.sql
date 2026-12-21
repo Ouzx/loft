@@ -34,3 +34,6 @@ JOIN cities AS finish ON finish.name = letters.to_city
 WHERE letters.pigeon = ?
 ORDER BY letters."left" DESC
 LIMIT 1;
+
+-- name: LastLeft :one
+SELECT "left" FROM letters ORDER BY "left" DESC LIMIT 1;
