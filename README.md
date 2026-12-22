@@ -18,6 +18,9 @@ go run .
 | --- | --- | --- |
 | `LOFT_ADDR` | where it listens | `:8149` |
 | `LOFT_DB` | its SQLite file | `loft.db` |
+| `LOFT_SPEED` | how many times faster than life time runs | `1` |
+
+Paris to London takes a pigeon four or five hours. `LOFT_SPEED=3600 go run .` makes it seconds.
 
 ## Work on it
 
