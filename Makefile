@@ -1,4 +1,4 @@
-SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0
 STATICCHECK := go run honnef.co/go/tools/cmd/staticcheck@v0.8.2
 
 .PHONY: lint test build generate
