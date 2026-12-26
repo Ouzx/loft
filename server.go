@@ -11,6 +11,7 @@ import (
 	"github.com/Ouzx/loft/db"
 	"github.com/Ouzx/loft/flights"
 	"github.com/Ouzx/loft/letters"
+	"github.com/Ouzx/loft/storms"
 	"github.com/Ouzx/loft/web"
 )
 
@@ -30,5 +31,7 @@ func routes(store *sql.DB, now func() time.Time) http.Handler {
 	r.Post("/letters", letters.Send(store, now))
 	r.Get("/letters/{id}", letters.Read(store, now))
 	r.Get("/flights/{id}", flights.Show(store, now))
+	r.Get("/storms", storms.List(store, now))
+	r.Post("/storms", storms.Report(store, now))
 	return r
 }
