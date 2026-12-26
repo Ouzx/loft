@@ -23,10 +23,20 @@ type Letter struct {
 	Words    string    `json:"words"`
 	Pigeon   string    `json:"pigeon"`
 	Left     time.Time `json:"left"`
+	ViaLat   *float64  `json:"viaLat"`
+	ViaLon   *float64  `json:"viaLon"`
 }
 
 type Pigeon struct {
 	Name  string `json:"name"`
 	Kmh   int64  `json:"kmh"`
 	Trait string `json:"trait"`
+}
+
+type Storm struct {
+	Name     string    `json:"name"`
+	Lat      float64   `json:"lat"`
+	Lon      float64   `json:"lon"`
+	RadiusKm float64   `json:"radiusKm"`
+	Until    time.Time `json:"until"`
 }

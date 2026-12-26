@@ -11,8 +11,8 @@ import (
 )
 
 const addLetter = `-- name: AddLetter :exec
-INSERT INTO letters (id, from_name, from_city, to_name, to_city, words, pigeon, "left")
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO letters (id, from_name, from_city, to_name, to_city, words, pigeon, "left", via_lat, via_lon)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type AddLetterParams struct {
@@ -24,6 +24,8 @@ type AddLetterParams struct {
 	Words    string    `json:"words"`
 	Pigeon   string    `json:"pigeon"`
 	Left     time.Time `json:"left"`
+	ViaLat   *float64  `json:"viaLat"`
+	ViaLon   *float64  `json:"viaLon"`
 }
 
 func (q *Queries) AddLetter(ctx context.Context, arg AddLetterParams) error {
@@ -36,12 +38,25 @@ func (q *Queries) AddLetter(ctx context.Context, arg AddLetterParams) error {
 		arg.Words,
 		arg.Pigeon,
 		arg.Left,
+		arg.ViaLat,
+		arg.ViaLon,
 	)
 	return err
 }
 
+const getCity = `-- name: GetCity :one
+SELECT name, lat, lon FROM cities WHERE name = ?
+`
+
+func (q *Queries) GetCity(ctx context.Context, name string) (City, error) {
+	row := q.db.QueryRowContext(ctx, getCity, name)
+	var i City
+	err := row.Scan(&i.Name, &i.Lat, &i.Lon)
+	return i, err
+}
+
 const getFlight = `-- name: GetFlight :one
-SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", pigeons.name, pigeons.kmh, pigeons.trait,
+SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", letters.via_lat, letters.via_lon, pigeons.name, pigeons.kmh, pigeons.trait,
   start.lat AS from_lat, start.lon AS from_lon, finish.lat AS to_lat, finish.lon AS to_lon
 FROM letters
 JOIN pigeons ON pigeons.name = letters.pigeon
@@ -71,6 +86,8 @@ func (q *Queries) GetFlight(ctx context.Context, id string) (GetFlightRow, error
 		&i.Letter.Words,
 		&i.Letter.Pigeon,
 		&i.Letter.Left,
+		&i.Letter.ViaLat,
+		&i.Letter.ViaLon,
 		&i.Pigeon.Name,
 		&i.Pigeon.Kmh,
 		&i.Pigeon.Trait,
@@ -83,7 +100,7 @@ func (q *Queries) GetFlight(ctx context.Context, id string) (GetFlightRow, error
 }
 
 const getLastFlight = `-- name: GetLastFlight :one
-SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", pigeons.name, pigeons.kmh, pigeons.trait,
+SELECT letters.id, letters.from_name, letters.from_city, letters.to_name, letters.to_city, letters.words, letters.pigeon, letters."left", letters.via_lat, letters.via_lon, pigeons.name, pigeons.kmh, pigeons.trait,
   start.lat AS from_lat, start.lon AS from_lon, finish.lat AS to_lat, finish.lon AS to_lon
 FROM letters
 JOIN pigeons ON pigeons.name = letters.pigeon
@@ -115,6 +132,8 @@ func (q *Queries) GetLastFlight(ctx context.Context, pigeon string) (GetLastFlig
 		&i.Letter.Words,
 		&i.Letter.Pigeon,
 		&i.Letter.Left,
+		&i.Letter.ViaLat,
+		&i.Letter.ViaLon,
 		&i.Pigeon.Name,
 		&i.Pigeon.Kmh,
 		&i.Pigeon.Trait,
@@ -220,4 +239,65 @@ func (q *Queries) ListPigeonsByRest(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const listStorms = `-- name: ListStorms :many
+SELECT name, lat, lon, radius_km, until FROM storms WHERE until > ? ORDER BY radius_km DESC, name
+`
+
+// The ones that still rage, the biggest first.
+func (q *Queries) ListStorms(ctx context.Context, until time.Time) ([]Storm, error) {
+	rows, err := q.db.QueryContext(ctx, listStorms, until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Storm{}
+	for rows.Next() {
+		var i Storm
+		if err := rows.Scan(
+			&i.Name,
+			&i.Lat,
+			&i.Lon,
+			&i.RadiusKm,
+			&i.Until,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportStorm = `-- name: ReportStorm :exec
+INSERT INTO storms (name, lat, lon, radius_km, until)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT (name) DO UPDATE SET
+  lat = excluded.lat, lon = excluded.lon, radius_km = excluded.radius_km, until = excluded.until
+`
+
+type ReportStormParams struct {
+	Name     string    `json:"name"`
+	Lat      float64   `json:"lat"`
+	Lon      float64   `json:"lon"`
+	RadiusKm float64   `json:"radiusKm"`
+	Until    time.Time `json:"until"`
+}
+
+// A storm that moves, grows or stays longer is reported again under its name.
+func (q *Queries) ReportStorm(ctx context.Context, arg ReportStormParams) error {
+	_, err := q.db.ExecContext(ctx, reportStorm,
+		arg.Name,
+		arg.Lat,
+		arg.Lon,
+		arg.RadiusKm,
+		arg.Until,
+	)
+	return err
 }
