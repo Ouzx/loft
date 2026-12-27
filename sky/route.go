@@ -12,22 +12,33 @@ type Point struct {
 	Lon float64 `json:"lon"`
 }
 
-// Km is how far apart two points are over the ground, by the haversine formula.
-func Km(a, b Point) float64 {
-	return earthKm * angle(a, b)
+// Route is the shortest way between two points: a piece of the great circle through both.
+type Route struct {
+	From, To Point
+	Km       float64
+	angle    float64 // from end to end, as seen from the middle of the earth
 }
 
-// Along is the point a part of the way from a to b on their great circle: 0 is a, 1 is b.
-func Along(a, b Point, part float64) Point {
-	whole := angle(a, b)
-	if whole == 0 {
-		return a
+// Between is the route from one point to another, measured with the haversine formula.
+func Between(from, to Point) Route {
+	whole := angle(from, to)
+	return Route{From: from, To: to, Km: earthKm * whole, angle: whole}
+}
+
+// At is the point that many km along the route. It never goes past either end.
+func (r Route) At(km float64) Point {
+	switch {
+	case km <= 0:
+		return r.From
+	case km >= r.Km:
+		return r.To
 	}
 	// How much of each end is in the point between them.
-	ofA := math.Sin((1-part)*whole) / math.Sin(whole)
-	ofB := math.Sin(part*whole) / math.Sin(whole)
+	gone := km / earthKm
+	ofA := math.Sin(r.angle-gone) / math.Sin(r.angle)
+	ofB := math.Sin(gone) / math.Sin(r.angle)
 
-	aLat, aLon, bLat, bLon := rad(a.Lat), rad(a.Lon), rad(b.Lat), rad(b.Lon)
+	aLat, aLon, bLat, bLon := rad(r.From.Lat), rad(r.From.Lon), rad(r.To.Lat), rad(r.To.Lon)
 	x := ofA*math.Cos(aLat)*math.Cos(aLon) + ofB*math.Cos(bLat)*math.Cos(bLon)
 	y := ofA*math.Cos(aLat)*math.Sin(aLon) + ofB*math.Cos(bLat)*math.Sin(bLon)
 	z := ofA*math.Sin(aLat) + ofB*math.Sin(bLat)

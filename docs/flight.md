@@ -20,7 +20,7 @@ The same letter, pigeon and time always give the same flight. That's what makes 
 
 ## Measure the way
 
-`sky/route.go#Km` measures it, and `sky/route.go#Along` finds the point a part of the way along. Both work from `sky/route.go#angle`. On a flat map the way bends; on the earth it's straight.
+`sky/route.go#Between` measures it once, and `sky/route.go#At` finds the point some km along, never past either end. On a flat map the way bends; on the earth it's straight.
 
 ## Look at the clock
 
