@@ -13,7 +13,7 @@ var (
 	honolulu = Point{21.31, -157.86}
 )
 
-func TestKm(t *testing.T) {
+func TestBetween(t *testing.T) {
 	tests := map[string]struct {
 		a, b Point
 		km   float64
@@ -26,13 +26,13 @@ func TestKm(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			require.InDelta(t, tt.km, Km(tt.a, tt.b), 15)
-			require.InDelta(t, Km(tt.a, tt.b), Km(tt.b, tt.a), 0.001)
+			require.InDelta(t, tt.km, Between(tt.a, tt.b).Km, 15)
+			require.InDelta(t, Between(tt.a, tt.b).Km, Between(tt.b, tt.a).Km, 0.001)
 		})
 	}
 }
 
-func TestAlong(t *testing.T) {
+func TestAt(t *testing.T) {
 	tests := map[string]struct {
 		a, b Point
 		part float64
@@ -40,6 +40,8 @@ func TestAlong(t *testing.T) {
 	}{
 		"at the start":           {lisbon, newYork, 0, lisbon},
 		"at the end":             {lisbon, newYork, 1, newYork},
+		"past the end":           {lisbon, newYork, 1.5, newYork},
+		"before the start":       {lisbon, newYork, -1, lisbon},
 		"halfway on the equator": {Point{0, 10}, Point{0, 20}, 0.5, Point{0, 15}},
 		"halfway over a pole":    {Point{80, 0}, Point{80, 180}, 0.5, Point{90, 0}},
 		"over the date line":     {Point{0, 170}, Point{0, -170}, 0.75, Point{0, -175}},
@@ -47,7 +49,8 @@ func TestAlong(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := Along(tt.a, tt.b, tt.part)
+			route := Between(tt.a, tt.b)
+			got := route.At(tt.part * route.Km)
 			require.InDelta(t, tt.want.Lat, got.Lat, 0.001)
 			if tt.want.Lat < 90 { // every longitude meets at a pole
 				require.InDelta(t, tt.want.Lon, got.Lon, 0.001)
@@ -57,6 +60,7 @@ func TestAlong(t *testing.T) {
 }
 
 // The short way from Lisbon to New York bends north: a straight line on the map is the long way.
-func TestAlongBendsNorth(t *testing.T) {
-	require.Greater(t, Along(lisbon, newYork, 0.5).Lat, 43.0)
+func TestARouteBendsNorth(t *testing.T) {
+	route := Between(lisbon, newYork)
+	require.Greater(t, route.At(route.Km/2).Lat, 43.0)
 }
