@@ -99,6 +99,10 @@ func release(ctx context.Context, store *sql.DB, in letter, now time.Time) (flig
 	if err != nil {
 		return flights.Flight{}, err
 	}
+	viaLat, viaLon, err := detour(ctx, q, in, now)
+	if err != nil {
+		return flights.Flight{}, err
+	}
 	id := rand.Text()
 	if err := q.AddLetter(ctx, db.AddLetterParams{
 		ID:       id,
@@ -109,6 +113,8 @@ func release(ctx context.Context, store *sql.DB, in letter, now time.Time) (flig
 		Words:    in.Words,
 		Pigeon:   pigeon,
 		Left:     now,
+		ViaLat:   viaLat,
+		ViaLon:   viaLon,
 	}); err != nil {
 		return flights.Flight{}, err
 	}

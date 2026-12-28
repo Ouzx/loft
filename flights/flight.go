@@ -45,7 +45,11 @@ func Of(row db.GetFlightRow, now time.Time) Flight {
 	to := Stop{letter.ToName, letter.ToCity, sky.Point{Lat: row.ToLat, Lon: row.ToLon}}
 
 	kmh := float64(pigeon.Kmh)
-	km := sky.Km(from.Point, to.Point)
+	way := sky.Way{from.Point, to.Point}
+	if letter.ViaLat != nil && letter.ViaLon != nil {
+		way = sky.Way{from.Point, {Lat: *letter.ViaLat, Lon: *letter.ViaLon}, to.Point}
+	}
+	km := way.Km()
 	lands := letter.Left.Add(hours(km / kmh)).Round(time.Second)
 	state, flown := Flying, min(now.Sub(letter.Left).Hours()*kmh, km)
 	if !now.Before(lands) {
@@ -62,7 +66,7 @@ func Of(row db.GetFlightRow, now time.Time) Flight {
 		Lands:   lands,
 		Km:      km,
 		FlownKm: flown,
-		At:      sky.Along(from.Point, to.Point, flown/km),
+		At:      way.At(flown),
 	}
 }
 

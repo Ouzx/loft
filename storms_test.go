@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Ouzx/loft/db"
+	"github.com/Ouzx/loft/flights"
 )
 
 func brew(storm db.Storm) string {
@@ -51,4 +52,22 @@ func TestReportAStorm(t *testing.T) {
 	l.now = gerald.Until
 	l.ask("GET", "/storms", "", http.StatusOK, &raging)
 	require.Empty(t, raging)
+}
+
+func TestALetterFliesAroundAStorm(t *testing.T) {
+	l := open(t)
+	straight := l.send("Lisbon", "New York")
+
+	var answer db.Storm
+	gerald := db.Storm{Name: "Gerald", Lat: 45, Lon: -40, RadiusKm: 400, Until: l.now.Add(48 * time.Hour)}
+	l.ask("POST", "/storms", brew(gerald), http.StatusCreated, &answer)
+	around := l.send("Lisbon", "New York")
+	require.Greater(t, around.Km, straight.Km+50)
+
+	var same flights.Flight
+	l.ask("GET", "/flights/"+straight.ID, "", http.StatusOK, &same)
+	require.Equal(t, straight, same, "a pigeon in the air keeps its way")
+
+	l.now = gerald.Until
+	require.InDelta(t, straight.Km, l.send("Lisbon", "New York").Km, 0.01, "the storm is over")
 }
