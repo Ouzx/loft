@@ -13,8 +13,9 @@ import (
 type State string
 
 const (
-	Flying State = "flying"
-	Landed State = "landed"
+	Flying   State = "flying"
+	Roosting State = "roosting"
+	Landed   State = "landed"
 )
 
 // Stop is an end of a flight: a person, and their city.
@@ -26,16 +27,16 @@ type Stop struct {
 
 // Flight is what anyone may know of a letter on its way.
 type Flight struct {
-	ID      string    `json:"id"`
+	db.Letter
 	State   State     `json:"state"`
 	Pigeon  db.Pigeon `json:"pigeon"`
 	From    Stop      `json:"from"`
 	To      Stop      `json:"to"`
-	Left    time.Time `json:"left"`
 	Lands   time.Time `json:"lands"`
 	Km      float64   `json:"km"`
 	FlownKm float64   `json:"flownKm"`
 	At      sky.Point `json:"at"`
+	Roosts  *Roost    `json:"roosts,omitempty"`
 }
 
 // Of is the flight of a stored letter, as it stands now.
@@ -44,25 +45,27 @@ func Of(row db.GetFlightRow, now time.Time) Flight {
 	from := Stop{letter.FromName, letter.FromCity, sky.Point{Lat: row.FromLat, Lon: row.FromLon}}
 	to := Stop{letter.ToName, letter.ToCity, sky.Point{Lat: row.ToLat, Lon: row.ToLon}}
 
-	kmh := float64(pigeon.Kmh)
 	route := sky.Between(from.Point, to.Point)
-	lands := letter.Left.Add(hours(route.Km / kmh)).Round(time.Second)
-	state, flown := Flying, min(now.Sub(letter.Left).Hours()*kmh, route.Km)
-	if !now.Before(lands) {
+	trip := fly(route, float64(pigeon.Kmh), letter.Left, now)
+	state, flown := Flying, trip.flown
+	if trip.roost != nil {
+		state = Roosting
+	}
+	if !now.Before(trip.lands) {
 		state, flown = Landed, route.Km
 	}
 
 	return Flight{
-		ID:      letter.ID,
+		Letter:  letter,
 		State:   state,
 		Pigeon:  pigeon,
 		From:    from,
 		To:      to,
-		Left:    letter.Left,
-		Lands:   lands,
+		Lands:   trip.lands,
 		Km:      route.Km,
 		FlownKm: flown,
 		At:      route.At(flown),
+		Roosts:  trip.roost,
 	}
 }
 
