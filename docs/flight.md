@@ -5,7 +5,7 @@ Legend: ① must read
 A flight: worked out from the letter, its pigeon and the clock each time someone asks http#"GET /flights/{id}"
 ├── 1. Find the letter and its pigeon
 │   └── No such letter → not found http#404
-├── 2. Measure the way .............. on the great circle, the shortest way round the earth
+├── 2. Measure the way .............. on the great circle, by the point that misses a storm where it has one
 ├── 3. Look at the clock ............ nothing ticks
 │   ├── Time is left → in the air, as far as its speed has taken it state#flying #`state, flown := Flying`
 │   └── No time is left → at the other end state#landed #`if !now.Before(lands)`
@@ -20,7 +20,7 @@ The same letter, pigeon and time always give the same flight. That's what makes 
 
 ## Measure the way
 
-`sky/route.go#Km` measures it, and `sky/route.go#Along` finds the point a part of the way along. Both work from `sky/route.go#angle`. On a flat map the way bends; on the earth it's straight.
+`sky/way.go#Way` is the whole way, in one piece or in two. `sky/route.go#Km` measures a piece, and `sky/route.go#Along` finds the point a part of the way along. Both work from `sky/route.go#angle`. On a flat map the way bends; on the earth it's straight.
 
 ## Look at the clock
 

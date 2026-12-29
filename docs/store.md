@@ -9,7 +9,8 @@ The database: one SQLite file env#LOFT_DB
 ├── ① The tables
 │   ├── Letters ... the words, and when they left table#letters
 │   ├── Pigeons ... a name, a speed, a character table#pigeons
-│   └── Cities .... a name and a place table#cities
+│   ├── Cities .... a name and a place table#cities
+│   └── Storms .... a name, a place, a size, an end table#storms
 └── Queries ......................... written in SQL, turned into Go by sqlc
 ```
 
@@ -23,7 +24,7 @@ The database: one SQLite file env#LOFT_DB
 
 ## The tables
 
-`db/migrations/001_letters.sql` makes them, and SQLite checks what goes in: a speed from 60 to 90, a letter of 1 to 1000 characters, two different cities.
+`db/migrations/001_letters.sql` makes the first three, and SQLite checks what goes in: a speed from 60 to 90, a letter of 1 to 1000 characters, two different cities. `db/migrations/003_storms.sql` adds the storms, and to each letter the point it flies by.
 
 ## Pigeons
 
